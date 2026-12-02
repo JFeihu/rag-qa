@@ -1,0 +1,41 @@
+[project]
+name = "rag-qa"
+version = "0.1.0"
+description = "RAG 知识库问答：DeepSeek 生成 + 本地 bge 向量 + pgvector 检索"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "fastapi>=0.165.0",
+    "openai>=3.62.2",
+    "pgvector>=0.5.1",
+    "pydantic-settings>=2.16.3",
+    "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.34",
+    "sentence-transformers>=6.3.0",
+    "sqlalchemy[asyncio]>=2.1.9",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]  # pycodestyle/错误/导入排序/升级建议/bugbear
+ignore = ["E501"]                    # 行宽交给 formatter
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"                # 异步测试不用每个都写 @pytest.mark.asyncio
+testpaths = ["tests"]
+addopts = "-q"
+
