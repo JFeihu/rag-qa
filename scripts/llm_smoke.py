@@ -85,6 +85,7 @@ async def run_chat():
 
 
 async def run_stream(question: str):
+    # 原模板调用大模型
     # resp = await client.chat.completions.create(
     #     model=MODEL,
     #     messages=[{"role": "user", "content": question}],
@@ -93,7 +94,7 @@ async def run_stream(question: str):
     # )
     messages = [{"role": "user", "content": question}]
 
-    resp = llm_client.stream(messages)
+    resp = llm_client.stream(messages)   # 调用封装的类发送请求给大模型
 
     print("AI: ", end="", flush=True)
     # full_response = ""
