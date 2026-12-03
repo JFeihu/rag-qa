@@ -1,29 +1,28 @@
 """
-    @Author: JH9
-    @Time: 2026/12/2
-    @Desc: 
+@Author: JH9
+@Time: 2026/12/2
+@Desc:
 """
+
 import argparse
 import asyncio
 import os
 
-from openai import AsyncOpenAI
 from dotenv import load_dotenv
+from openai import AsyncOpenAI
 
 from app.core.llm import llm_client
 
 # 加载配置
 load_dotenv()
-MODEL = os.getenv('MODEL')
+MODEL = os.getenv("MODEL")
 
 # 价格常量 (估算用，单位：元/千 token)
 PRICE_INPUT = 0.001
 PRICE_OUTPUT = 0.002
 # 实例化异步客户端
-client = AsyncOpenAI(
-    api_key=os.getenv('DEEPSEEK_API_KEY'),
-    base_url=os.getenv('DEEPSEEK_BASE_URL')
-)
+client = AsyncOpenAI(api_key=os.getenv("DEEPSEEK_API_KEY"), base_url=os.getenv("DEEPSEEK_BASE_URL"))
+
 
 # 打印用量和费用的辅助函数
 def print_usage_and_cost(usage):
@@ -36,16 +35,17 @@ def print_usage_and_cost(usage):
 
     # 计算费用
     cost = (prompt_tokens / 1000 * PRICE_INPUT) + (completion_tokens / 1000 * PRICE_OUTPUT)
-    print(f"\n--- 统计 ---")
+    print("\n--- 统计 ---")
     print(f"Tokens: 提示 {prompt_tokens} | 补全 {completion_tokens} | 总计 {total_tokens}")
     print(f"本次约 {cost:.4f} 元 (估算)")
+
 
 # 历史管理
 def trim_history(messages: list[dict], keep: int = 12) -> list[dict]:
     if len(messages) <= keep:
         return messages
     head = messages[:1] if messages and messages[0]["role"] == "system" else []
-    return head + messages[-(keep - len(head)):]
+    return head + messages[-(keep - len(head)) :]
 
 
 async def run_once(question):
@@ -60,10 +60,10 @@ async def run_once(question):
 
 async def run_chat():
     print("进入交互模式 (输入 exit 退出)...")
-    messages = [] # 核心：自己维护历史记录
+    messages = []  # 核心：自己维护历史记录
     while True:
         user_input = input("\nYou:")
-        if user_input.lower() == 'exit':
+        if user_input.lower() == "exit":
             break
         messages.append({"role": "user", "content": user_input})
         # resp = await client.chat.completions.create(
@@ -91,7 +91,7 @@ async def run_stream(question: str):
     #     stream=True, # 开启流式
     #     stream_options={"include_usage": True}, # 要求最后返回用量
     # )
-    messages = [{'role': 'user', 'content': question}]
+    messages = [{"role": "user", "content": question}]
 
     resp = llm_client.stream(messages)
 
@@ -116,6 +116,7 @@ async def run_stream(question: str):
     # print()
     # print_usage_and_cost(usage)
 
+
 # 主函数与参数解析
 def main():
     parser = argparse.ArgumentParser(description="LLM Smoke Test CLI")
@@ -134,11 +135,6 @@ def main():
     elif args.stream:
         asyncio.run(run_stream(args.stream))
 
-if __name__== "__main__":
+
+if __name__ == "__main__":
     main()
-
-
-
-
-
-

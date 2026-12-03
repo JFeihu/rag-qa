@@ -11,9 +11,7 @@ client = OpenAI(
 )
 
 r = client.chat.completions.create(
-    model="deepseek-chat",
-    messages=[{"role": "user", "content": "说你好。"}],
-    max_tokens=32
+    model="deepseek-chat", messages=[{"role": "user", "content": "说你好。"}], max_tokens=32
 )
 print("chat:", r.choices[0].message.content)
 print("usage:", r.usage)

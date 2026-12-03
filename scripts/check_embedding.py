@@ -25,9 +25,8 @@ from __future__ import annotations
 import sys
 
 # Windows 控制台默认 GBK，中文/符号可能直接抛 UnicodeEncodeError
-if hasattr(sys.stdout, 'reconfigure'):
-    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 
 import os
