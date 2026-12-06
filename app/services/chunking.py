@@ -6,7 +6,7 @@
 import re
 
 
-def split_text(text: str, size: int = 500, overlap: int = 50) -> list[str]:
+def split_text(text: str, size: int = 400, overlap: int = 40) -> list[str]:
     # size 和 overlap 参数校验
     if size <= 0:
         raise ValueError('size 必须大于0')
