@@ -9,6 +9,7 @@ import logging
 
 from fastapi import FastAPI
 
+from app.api.v1.chat import router as chat_router
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -24,6 +25,8 @@ def create_app() -> FastAPI:
     @app.get("/health", tags=["运维"], summary="健康检查")
     async def health() -> dict[str, str]:
         return {"status": "ok", "app": settings.app_name}
+
+    app.include_router(chat_router, prefix="/api/v1")
 
     return app
 

@@ -1,13 +1,14 @@
 """
-    @Author: JH9
-    @Time: 2026/12/3
-    @Desc: 数据库模型基类
+@Author: JH9
+@Time: 2026/12/3
+@Desc: 数据库模型基类
 """
 
 from datetime import datetime
 
 from sqlalchemy import DateTime, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
 
 class Base(DeclarativeBase):
     """所有模型的基类；只放通用列，不放业务字段。"""

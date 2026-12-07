@@ -1,17 +1,20 @@
 """
-    @Author: JH9
-    @Time: 2026/12/3
-    @Desc: 分块函数
+@Author: JH9
+@Time: 2026/12/3
+@Desc: 分块函数
 """
+
 import re
 
 
 def split_text(text: str, size: int = 400, overlap: int = 40) -> list[str]:
     # size 和 overlap 参数校验
     if size <= 0:
-        raise ValueError('size 必须大于0')
+        raise ValueError("size 必须大于0")
     if overlap < 0 or overlap >= size:
-        raise ValueError(f"overlap 必须满足 0 <= overlap < size（当前 overlap={overlap}, size={size})")
+        raise ValueError(
+            f"overlap 必须满足 0 <= overlap < size（当前 overlap={overlap}, size={size})"
+        )
 
     # 规范化
     text = re.sub(r"[ \t]+", " ", text)
@@ -26,7 +29,7 @@ def split_text(text: str, size: int = 400, overlap: int = 40) -> list[str]:
     units: list[str] = []
     paras = [p.strip() for p in text.split("\n\n") if p.strip()]
     for i, para in enumerate(paras):
-        suffix = "\n\n" if i < len(paras) -1 else ""
+        suffix = "\n\n" if i < len(paras) - 1 else ""
 
         para = para.strip()
         if not para:
@@ -37,7 +40,7 @@ def split_text(text: str, size: int = 400, overlap: int = 40) -> list[str]:
         for sent in re.split(r"(?<=[。！？!?])", para):
             if not sent:
                 continue
-            while len(sent) > size:   # 句子还超长  -》 硬切
+            while len(sent) > size:  # 句子还超长  -》 硬切
                 units.append(sent[:size])
                 sent = sent[size:]
             if sent:
@@ -69,7 +72,6 @@ def split_text(text: str, size: int = 400, overlap: int = 40) -> list[str]:
                 if not cur and u:
                     pass
 
-
     if cur:
         chunks.append(cur)
 
@@ -80,11 +82,11 @@ def split_text(text: str, size: int = 400, overlap: int = 40) -> list[str]:
 
     return chunks
 
+
 def _cut_at_sentence(u: str, space: int) -> int:
     """在 u[:space] 里找最后一个句末标点，返回切点；找不到就硬切。"""
     seg = u[:space]
     idx = max(seg.rfind(ch) for ch in "。！？!?；;.\n")
-    if idx >= space * 0.5:      # 至少能保留一半才值得回退，否则硬切
+    if idx >= space * 0.5:  # 至少能保留一半才值得回退，否则硬切
         return idx + 1
     return space
-
