@@ -3,9 +3,10 @@
 @Time: 2026/12/7
 @Desc:
 """
-from collections.abc import AsyncIterator
 
 import time
+from collections.abc import AsyncIterator
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.llm import llm_client, logger
@@ -68,41 +69,48 @@ async def answer(
 
 
 async def answer_stream(
-        db: AsyncSession,
-        question: str,
-        top_k: int = 4,
-        max_distance: float = 0.5
+    db: AsyncSession, question: str, top_k: int = 4, max_distance: float = 0.5
 ) -> AsyncIterator[str]:
     started = time.perf_counter()
     try:
         hits = await search(db, question, top_k, max_distance)
 
-        sources = [SourceItem(
-            index=i+1,
-            doc_title=h.title,
-            ordinal=h.ordinal,
-            distance=round(h.distance, 4),
-            preview=h.content[:80]
-        ).model_dump() for i, h in enumerate(hits)]
+        sources = [
+            SourceItem(
+                index=i + 1,
+                doc_title=h.title,
+                ordinal=h.ordinal,
+                distance=round(h.distance, 4),
+                preview=h.content[:80],
+            ).model_dump()
+            for i, h in enumerate(hits)
+        ]
 
         # 索引为空：直接返回，不调模型
         if not hits:
-            yield sse("done", {"answer": NO_ANSWER, "sources": [], "latency_ms": round((time.perf_counter()-started)*1000)})
+            yield sse(
+                "done",
+                {
+                    "answer": NO_ANSWER,
+                    "sources": [],
+                    "latency_ms": round((time.perf_counter() - started) * 1000),
+                },
+            )
             return
 
         # 引发先用
-        yield sse("sources",  {"sources": sources})
+        yield sse("sources", {"sources": sources})
 
         # 逐字转发
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": build_user_prompt(hits, question)}
+            {"role": "user", "content": build_user_prompt(hits, question)},
         ]
         async for piece in llm_client.stream(messages, temperature=0.2):
             yield sse("token", {"text": piece})
 
         # 收尾
-        yield sse("done", {"latency_ms": round((time.perf_counter()-started)*1000)})
+        yield sse("done", {"latency_ms": round((time.perf_counter() - started) * 1000)})
 
     except Exception as exc:
         logger.exception("answer_stream failed")

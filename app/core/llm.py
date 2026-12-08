@@ -52,7 +52,7 @@ class LLMClient:
             messages=messages,
             stream=True,  # 开启流式
             stream_options={"include_usage": True},  # 要求最后返回用量
-            **overrides
+            **overrides,
         )
         async for chunk in resp:
             # 流式输出时，可能包含 usage 的单独 chunk

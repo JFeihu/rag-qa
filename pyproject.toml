@@ -36,6 +36,7 @@ ignore = ["E501"]                    # 行宽交给 formatter
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"                # 异步测试不用每个都写 @pytest.mark.asyncio
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 addopts = "-q"
 

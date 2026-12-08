@@ -70,8 +70,10 @@ async def main() -> None:
                         items = json.loads(data).get("sources", [])
                         print(f"\n[引用] {len(items)} 条")
                         for s in items:
-                            print(f"  [{s['index']}] {s['doc_title']} #{s['ordinal']} "
-                                  f"距离 {s['distance']} | {s['preview'][:40]}")
+                            print(
+                                f"  [{s['index']}] {s['doc_title']} #{s['ordinal']} "
+                                f"距离 {s['distance']} | {s['preview'][:40]}"
+                            )
                         print("\n[答案] ", end="", flush=True)
 
                     elif event == "token":
@@ -92,7 +94,11 @@ async def main() -> None:
     answer = "".join(text_parts)
     print("\n--- 统计 ---")
     print(f"答案长度: {len(answer)} 字")
-    print(f"TTFT（首字延迟）: {first_token_at * 1000:.0f} ms" if first_token_at else "TTFT: 未收到 token")
+    print(
+        f"TTFT（首字延迟）: {first_token_at * 1000:.0f} ms"
+        if first_token_at
+        else "TTFT: 未收到 token"
+    )
     print(f"总耗时: {total * 1000:.0f} ms")
 
 

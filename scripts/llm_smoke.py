@@ -94,7 +94,7 @@ async def run_stream(question: str):
     # )
     messages = [{"role": "user", "content": question}]
 
-    resp = llm_client.stream(messages)   # 调用封装的类发送请求给大模型
+    resp = llm_client.stream(messages)  # 调用封装的类发送请求给大模型
 
     print("AI: ", end="", flush=True)
     # full_response = ""

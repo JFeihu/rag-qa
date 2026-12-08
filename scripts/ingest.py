@@ -29,7 +29,7 @@ from starlette.concurrency import run_in_threadpool
 from app.core.embedding import get_embedder
 from app.db.models import Chunk, Document
 from app.db.session import SessionLocal, engine
-from app.services.chunking import split_text, clean_markdown
+from app.services.chunking import clean_markdown, split_text
 
 SUPPORTED_SUFFIXES = {".md", ".markdown", ".txt"}
 
@@ -85,7 +85,7 @@ async def ingest_file(
     """处理单个文件，返回 (状态, 块数)。状态：dry / skipped / added / empty。"""
     text = file_path.read_text(encoding="utf-8", errors="replace")
 
-    text = clean_markdown(text)   # 清洗
+    text = clean_markdown(text)  # 清洗
 
     # ① 纯计算：先分块（不依赖任何外部资源）
     chunks_text = split_text(text, size=size, overlap=overlap)
@@ -100,9 +100,7 @@ async def ingest_file(
 
     # ③ 判重（幂等）
     content_hash = file_hash(text)
-    exists = await db.scalar(
-        select(Document.id).where(Document.content_hash == content_hash)
-    )
+    exists = await db.scalar(select(Document.id).where(Document.content_hash == content_hash))
     if exists:
         print(f"[SKIP] 内容已导入过: {file_path.name}")
         return "skipped", 0

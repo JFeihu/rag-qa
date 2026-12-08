@@ -3,10 +3,11 @@
 @Time: 2026/12/7
 @Desc:
 """
+
 import logging
+from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from typing import Annotated
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 from starlette.responses import StreamingResponse
@@ -14,7 +15,6 @@ from starlette.responses import StreamingResponse
 from app.db.session import get_db
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.services import rag_service
-
 
 logger = logging.getLogger(__name__)
 
@@ -30,11 +30,9 @@ async def ask(payload: ChatRequest, db: DBSession) -> ChatResponse:
 
 
 @router.post("/stream", summary="知识库问答（SSE 流式）")
-async def ask_stream(payload: ChatRequest, db:DBSession, request:Request):
+async def ask_stream(payload: ChatRequest, db: DBSession, request: Request):
     async def event_stream():
-        async for chunk in rag_service.answer_stream(
-                db, payload.question, top_k=payload.top_k
-        ):
+        async for chunk in rag_service.answer_stream(db, payload.question, top_k=payload.top_k):
             if await request.is_disconnected():
                 logger.info("client disconnected, stop generating")
                 break

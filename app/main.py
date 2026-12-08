@@ -7,13 +7,13 @@ from __future__ import annotations
 
 import logging
 import time
-
-from pathlib import Path
 from contextlib import asynccontextmanager
-from starlette.concurrency import run_in_threadpool
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 
 from app.api.v1.chat import router as chat_router
 from app.core.config import settings
@@ -43,7 +43,6 @@ def create_app() -> FastAPI:
         @app.get("/", include_in_schema=False)
         async def index():
             return RedirectResponse("/static/chat.html")
-
 
     return app
 

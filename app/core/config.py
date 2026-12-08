@@ -2,7 +2,21 @@
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# ---- HuggingFace 环境变量：必须在 import sentence_transformers 之前设置 ----
+# 1) 缓存放项目内：默认的 ~/.cache/huggingface 在部分 Windows 环境没有写权限
+# 2) 国内走镜像：直连 huggingface.co 经常超时
+# 放在 config 模块顶层，任何用到模型的地方（embedding / 脚本 / 测试）只要 import 了
+# settings 就已经生效，不用各自操心。
+_HF_HOME = Path(__file__).resolve().parents[2] / ".hf-cache"
+os.environ.setdefault("HF_HOME", str(_HF_HOME))
+os.environ.setdefault("HF_HUB_CACHE", str(_HF_HOME / "hub"))
+os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 
 class Settings(BaseSettings):

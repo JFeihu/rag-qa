@@ -4,21 +4,15 @@
 @Desc: 数据向量化
 """
 
-import os
-from pathlib import Path
-
-
-# 必须在 import sentence_transformers 之前！
-_HF_HOME = Path(__file__).resolve().parents[2] / ".hf-cache"
-os.environ.setdefault("HF_HOME", str(_HF_HOME))
-os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
-
-from app.core.config import settings
-from sentence_transformers import SentenceTransformer
+from app.core.config import settings  # 注意：它会把 HF_HOME / HF_ENDPOINT 设好
 
 
 class Embedder:
     def __init__(self):
+        # 延迟 import：只有真正 new Embedder() 时才加载 torch（约 5~7 秒）。
+        # 这样 pytest 收集测试、/health 接口都不必为模型付启动成本。
+        from sentence_transformers import SentenceTransformer
+
         # 初始化时加载模型（为了避免阻塞 FastAPI，通常放在 lifespan 里或后台线程加载）
         self._model = SentenceTransformer(settings.embedding_model)
         self._dim = self._model.get_embedding_dimension()  # 拿到512

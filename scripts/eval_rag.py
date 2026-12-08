@@ -1,20 +1,22 @@
 """
-    @Author: JH9
-    @Time: 2026/12/8
-    @Desc: 
+@Author: JH9
+@Time: 2026/12/8
+@Desc:
 """
+
 import argparse
 import asyncio
 import json
 import sys
 import time
 from pathlib import Path
+
 from starlette.concurrency import run_in_threadpool
 
+from app.core.embedding import get_embedder
 from app.db.session import SessionLocal, engine
 from app.services.rag_service import answer
 from app.services.retrieval import search
-from app.core.embedding import get_embedder
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -23,11 +25,15 @@ QA_FILE = Path(__file__).resolve().parents[1] / "eval" / "qa.jsonl"
 
 
 def load_items(limit: int | None = None) -> list[dict]:
-    items = [json.loads(line) for line in QA_FILE.read_text(encoding="utf-8").splitlines() if line.strip()]
+    items = [
+        json.loads(line)
+        for line in QA_FILE.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
     return items[:limit] if limit else items
 
 
-async def eval_one(db, item:dict, top_k: int, max_distance: float) -> dict:
+async def eval_one(db, item: dict, top_k: int, max_distance: float) -> dict:
     """返回 {id, ok_retrieval, ok_answer, ok_refuse, latency_ms, hits, answer}"""
     started = time.perf_counter()
 
@@ -87,9 +93,15 @@ def summarize(results: list[dict]) -> None:
 
     print("\n=== 评估结果 ===")
     print(f"样本 {len(results)}（语料内 {len(inside)} / 语料外 {len(outside)}）\n")
-    print(f"检索命中率: {rate(inside, 'ok_retrieval')} ({sum(1 for r in inside if r.get('ok_retrieval'))}/{len(inside)})")
-    print(f"答案可用率: {rate(inside, 'ok_answer')} ({sum(1 for r in inside if r.get('ok_answer'))}/{len(inside)})")
-    print(f"拒答准确率: {rate(outside, 'ok_refuse')} ({sum(1 for r in outside if r.get('ok_refuse'))}/{len(outside)})")
+    print(
+        f"检索命中率: {rate(inside, 'ok_retrieval')} ({sum(1 for r in inside if r.get('ok_retrieval'))}/{len(inside)})"
+    )
+    print(
+        f"答案可用率: {rate(inside, 'ok_answer')} ({sum(1 for r in inside if r.get('ok_answer'))}/{len(inside)})"
+    )
+    print(
+        f"拒答准确率: {rate(outside, 'ok_refuse')} ({sum(1 for r in outside if r.get('ok_refuse'))}/{len(outside)})"
+    )
     if inside:
         print(f"平均延迟（语料内）: {sum(r['latency_ms'] for r in inside) / len(inside):.0f} ms")
 
@@ -100,8 +112,10 @@ def summarize(results: list[dict]) -> None:
                 print(f"[{r['id']}] 拒答✗（{r['how']}）| top1={r['top1']} | Q: {r['question']}")
             continue
         if not r["ok_retrieval"] or not r["ok_answer"]:
-            print(f"[{r['id']}] 检索{'✓' if r['ok_retrieval'] else '✗'} "
-                  f"答案{'✓' if r['ok_answer'] else '✗'} | top1={r['top1']} | Q: {r['question']}")
+            print(
+                f"[{r['id']}] 检索{'✓' if r['ok_retrieval'] else '✗'} "
+                f"答案{'✓' if r['ok_answer'] else '✗'} | top1={r['top1']} | Q: {r['question']}"
+            )
 
 
 async def main() -> None:
@@ -121,10 +135,14 @@ async def main() -> None:
         await run_in_threadpool(get_embedder)
         await search(db, "预热", top_k=1)
 
-        for item in items:                     # 串行：避免限流 + 延迟数据真实
+        for item in items:  # 串行：避免限流 + 延迟数据真实
             r = await eval_one(db, item, args.top_k, args.max_distance)
             results.append(r)
-            flag = "拒答" if r["should_refuse"] else ("OK " if r.get("ok_retrieval") and r.get("ok_answer") else "FAIL")
+            flag = (
+                "拒答"
+                if r["should_refuse"]
+                else ("OK " if r.get("ok_retrieval") and r.get("ok_answer") else "FAIL")
+            )
             print(f"[{r['id']:>2}] {flag} {r['latency_ms']:>5} ms | {r['question'][:30]}")
 
     summarize(results)

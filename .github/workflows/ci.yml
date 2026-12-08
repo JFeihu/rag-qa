@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: 安装依赖
+        run: uv sync --frozen --no-dev --group dev
+
+      - name: 依赖检查
+        run: uv run ruff check app scripts
+
+      - name: 测试（全部 mock，不连库、不调 API）
+        run: uv run pytest -q
+
+      # 说明：CI 里没有 PostgreSQL / pgvector、没有 DeepSeek key、没有 embedding 模型，
+      # 所以测试必须全部 mock —— 这也是 tests/ 的设计前提。
