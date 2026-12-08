@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RAG 知识库问答</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --border: #e5e7eb;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --ok: #059669;
+    --warn: #d97706;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 16px 64px;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.7 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  header { margin-bottom: 24px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 72px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+    resize: vertical;
+  }
+  textarea:focus { outline: 2px solid rgba(37,99,235,.25); border-color: var(--accent); }
+
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  button {
+    padding: 9px 18px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+  }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.ghost {
+    background: #fff;
+    color: var(--accent);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  .spacer { flex: 1; }
+
+  .meta { color: var(--muted); font-size: 12px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: var(--accent);
+    font-size: 12px;
+  }
+  .badge.ok { background: #ecfdf5; color: var(--ok); }
+  .badge.warn { background: #fffbeb; color: var(--warn); }
+
+  .answer {
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 24px;
+  }
+  .cursor::after {
+    content: "▍";
+    color: var(--accent);
+    animation: blink 1s steps(2) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .sources h3 { font-size: 14px; margin: 0 0 10px; color: var(--muted); font-weight: 600; }
+  .source {
+    border-left: 3px solid var(--accent);
+    background: #f9fafb;
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .source .head { color: var(--muted); font-size: 12px; margin-bottom: 2px; }
+  .source .preview { color: #374151; }
+  .empty { color: var(--muted); font-size: 13px; }
+  .error { color: #b91c1c; background: #fef2f2; padding: 10px 12px; border-radius: 8px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>RAG 知识库问答</h1>
+    <p>FastAPI · DeepSeek 生成 · 本地 bge 向量（512 维）· pgvector 检索 · SSE 流式输出</p>
+  </header>
+
+  <section class="card">
+    <textarea id="q" placeholder="问点什么，比如：HAVING 和 WHERE 有什么区别"></textarea>
+    <div class="row">
+      <button id="ask">提问</button>
+      <button class="ghost" data-q="HAVING 和 WHERE 有什么区别">示例 1</button>
+      <button class="ghost" data-q="联合索引怎么用最左前缀">示例 2</button>
+      <button class="ghost" data-q="今天北京天气怎么样">示例 3（语料外）</button>
+      <div class="spacer"></div>
+      <span class="meta" id="meta"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div id="answer" class="answer"></div>
+    <div id="error" class="error hidden"></div>
+  </section>
+
+  <section class="card sources hidden" id="sourcesBox">
+    <h3>引用来源</h3>
+    <div id="sources"></div>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const askBtn = $("ask");
+const answerEl = $("answer");
+const errorEl = $("error");
+const metaEl = $("meta");
+const sourcesBox = $("sourcesBox");
+const sourcesEl = $("sources");
+
+let busy = false;
+
+/** 把 "event: token\ndata: {...}" 解析成 {event, data} */
+function parseBlock(block) {
+  let event = "message";
+  const dataLines = [];
+  for (const line of block.split("\n")) {
+    if (line.startsWith("event:")) event = line.slice(6).trim();
+    else if (line.startsWith("data:")) dataLines.push(line.slice(5).replace(/^ /, ""));
+  }
+  return { event, data: dataLines.join("\n") };
+}
+
+function renderSources(list) {
+  sourcesEl.innerHTML = "";
+  if (!list || list.length === 0) {
+    sourcesBox.classList.remove("hidden");
+    sourcesEl.innerHTML = '<div class="empty">本次没有命中任何资料（语料外问题）</div>';
+    return;
+  }
+  sourcesBox.classList.remove("hidden");
+  for (const s of list) {
+    const div = document.createElement("div");
+    div.className = "source";
+    const head = document.createElement("div");
+    head.className = "head";
+    head.textContent = `[${s.index}] ${s.doc_title} · 第 ${s.ordinal} 块 · 距离 ${s.distance}`;
+    const preview = document.createElement("div");
+    preview.className = "preview";
+    preview.textContent = s.preview;      // textContent：防 XSS
+    div.append(head, preview);
+    sourcesEl.appendChild(div);
+  }
+}
+
+async function ask() {
+  if (busy) return;
+  const question = $("q").value.trim();
+  if (!question) { $("q").focus(); return; }
+
+  busy = true;
+  askBtn.disabled = true;
+  answerEl.textContent = "";
+  answerEl.classList.add("cursor");
+  errorEl.classList.add("hidden");
+  sourcesBox.classList.add("hidden");
+  metaEl.textContent = "生成中…";
+
+  const t0 = performance.now();
+  let firstTokenAt = null;
+
+  try {
+    const resp = await fetch("/api/v1/chat/stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    });
+
+    if (!resp.ok || !resp.body) {
+      const text = await resp.text();
+      throw new Error(`HTTP ${resp.status}: ${text.slice(0, 200)}`);
+    }
+
+    // 手写 SSE 解析：EventSource 只能 GET，这里是 POST，必须用 fetch + ReadableStream
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+
+      let idx;
+      while ((idx = buffer.indexOf("\n\n")) >= 0) {
+        const block = buffer.slice(0, idx);
+        buffer = buffer.slice(idx + 2);
+        if (!block.trim()) continue;
+
+        const { event, data } = parseBlock(block);
+        let payload = {};
+        try { payload = data ? JSON.parse(data) : {}; } catch { /* 忽略半截数据 */ }
+
+        if (event === "sources") {
+          renderSources(payload.sources);
+        } else if (event === "token") {
+          if (firstTokenAt === null) {
+            firstTokenAt = performance.now() - t0;
+            metaEl.textContent = `首字 ${firstTokenAt.toFixed(0)} ms`;
+          }
+          answerEl.textContent += payload.text || "";
+        } else if (event === "done") {
+          const total = performance.now() - t0;
+          metaEl.innerHTML = "";
+          const b1 = document.createElement("span");
+          b1.className = "badge ok";
+          b1.textContent = `首字 ${(firstTokenAt ?? 0).toFixed(0)} ms`;
+          const b2 = document.createElement("span");
+          b2.className = "badge";
+          b2.textContent = `总耗时 ${total.toFixed(0)} ms`;
+          metaEl.append(b1, b2);
+          if (payload.latency_ms !== undefined) {
+            const b3 = document.createElement("span");
+            b3.className = "badge warn";
+            b3.textContent = `服务端 ${payload.latency_ms} ms`;
+            metaEl.append(b3);
+          }
+          if (payload.answer && !answerEl.textContent) {
+            answerEl.textContent = payload.answer;   // 语料外：done 帧里直接带答案
+            renderSources(payload.sources || []);
+          }
+        } else if (event === "error") {
+          errorEl.textContent = `服务端错误：${payload.message || data}`;
+          errorEl.classList.remove("hidden");
+        }
+      }
+    }
+  } catch (err) {
+    errorEl.textContent = `请求失败：${err.message}`;
+    errorEl.classList.remove("hidden");
+  } finally {
+    answerEl.classList.remove("cursor");
+    if (!metaEl.textContent) metaEl.textContent = "";
+    busy = false;
+    askBtn.disabled = false;
+  }
+}
+
+askBtn.addEventListener("click", ask);
+$("q").addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") ask();
+});
+document.querySelectorAll("button.ghost").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    $("q").value = btn.dataset.q;
+    ask();
+  });
+});
+</script>
+</body>
+</html>

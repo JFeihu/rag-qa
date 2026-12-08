@@ -46,12 +46,13 @@ class LLMClient:
 
         return assistant_reply
 
-    async def stream(self, messages: list[dict]) -> AsyncIterator[str]:
+    async def stream(self, messages: list[dict], **overrides) -> AsyncIterator[str]:
         resp = await self.client.chat.completions.create(
             model=self.model,
             messages=messages,
             stream=True,  # 开启流式
             stream_options={"include_usage": True},  # 要求最后返回用量
+            **overrides
         )
         async for chunk in resp:
             # 流式输出时，可能包含 usage 的单独 chunk
