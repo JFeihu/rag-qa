@@ -1,0 +1,20 @@
+{"id": 1, "question": "HAVING 和 WHERE 有什么区别", "expect_doc": "day02", "expect_keywords": ["HAVING", "WHERE", "GROUP BY"], "should_refuse": false}
+{"id": 2, "question": "分组统计之后还想再过滤，该用哪个关键字", "expect_doc": "day02", "expect_keywords": ["HAVING"], "should_refuse": false}
+{"id": 3, "question": "WHERE 和 HAVING 可以一起用吗，顺序怎么排", "expect_doc": "day02", "expect_keywords": ["WHERE", "HAVING"], "should_refuse": false}
+{"id": 4, "question": "想统计每个月的数据量，SQL 怎么写", "expect_doc": "day02", "expect_keywords": ["GROUP BY"], "should_refuse": false}
+{"id": 5, "question": "怎么找出一组里最早和最晚的时间", "expect_doc": "day02", "expect_keywords": ["MIN", "MAX"], "should_refuse": false}
+{"id": 6, "question": "三张表怎么做内连接", "expect_doc": "day03", "expect_keywords": ["JOIN"], "should_refuse": false}
+{"id": 7, "question": "怎么找出完全没有被使用过的标签", "expect_doc": "day03", "expect_keywords": ["LEFT JOIN", "NULL"], "should_refuse": false}
+{"id": 8, "question": "统计每个标签被用了几次，包括一次都没用过的", "expect_doc": "day03", "expect_keywords": ["LEFT JOIN", "GROUP BY"], "should_refuse": false}
+{"id": 9, "question": "联表统计的时候数字被算大了，是什么原因", "expect_doc": "day03", "expect_keywords": ["DISTINCT"], "should_refuse": false}
+{"id": 10, "question": "每个用户用过多少种不同的标签怎么查", "expect_doc": "day03", "expect_keywords": ["COUNT", "DISTINCT"], "should_refuse": false}
+{"id": 11, "question": "复合索引要怎么用才能命中，最左前缀是什么意思", "expect_doc": "day04", "expect_keywords": ["最左前缀"], "should_refuse": false}
+{"id": 12, "question": "LIKE 查询加索引为什么还是全表扫", "expect_doc": "day04", "expect_keywords": ["LIKE", "索引"], "should_refuse": false}
+{"id": 13, "question": "什么情况下加索引反而没用", "expect_doc": "day04", "expect_keywords": ["选择性"], "should_refuse": false}
+{"id": 14, "question": "怎么判断一条 SQL 有没有走索引", "expect_doc": "day04", "expect_keywords": ["EXPLAIN"], "should_refuse": false}
+{"id": 15, "question": "覆盖索引是什么，为什么能少一次回表", "expect_doc": "day04", "expect_keywords": ["覆盖索引"], "should_refuse": false}
+{"id": 16, "question": "PostgreSQL 怎么做中文全文检索", "expect_doc": null, "expect_keywords": [], "should_refuse": true}
+{"id": 17, "question": "MySQL 主从复制的延迟怎么优化", "expect_doc": null, "expect_keywords": [], "should_refuse": true}
+{"id": 18, "question": "Redis 分布式锁怎么防止误删别人的锁", "expect_doc": null, "expect_keywords": [], "should_refuse": true}
+{"id": 19, "question": "Docker 多阶段构建是怎么减小镜像体积的", "expect_doc": null, "expect_keywords": [], "should_refuse": true}
+{"id": 20, "question": "Python asyncio 的事件循环是怎么调度协程的", "expect_doc": null, "expect_keywords": [], "should_refuse": true}
