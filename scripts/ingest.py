@@ -29,7 +29,7 @@ from starlette.concurrency import run_in_threadpool
 from app.core.embedding import get_embedder
 from app.db.models import Chunk, Document
 from app.db.session import SessionLocal, engine
-from app.services.chunking import split_text
+from app.services.chunking import split_text, clean_markdown
 
 SUPPORTED_SUFFIXES = {".md", ".markdown", ".txt"}
 
@@ -84,6 +84,8 @@ async def ingest_file(
 ) -> tuple[str, int]:
     """处理单个文件，返回 (状态, 块数)。状态：dry / skipped / added / empty。"""
     text = file_path.read_text(encoding="utf-8", errors="replace")
+
+    text = clean_markdown(text)   # 清洗
 
     # ① 纯计算：先分块（不依赖任何外部资源）
     chunks_text = split_text(text, size=size, overlap=overlap)

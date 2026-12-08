@@ -90,3 +90,20 @@ def _cut_at_sentence(u: str, space: int) -> int:
     if idx >= space * 0.5:  # 至少能保留一半才值得回退，否则硬切
         return idx + 1
     return space
+
+
+def clean_markdown(text: str) -> str:
+    """去掉不影响语义的 Markdown 噪音（纯函数，可单测）。"""
+    # ① 图片：![alt](url) → 整体删除（图片地址对检索没价值）
+    text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", text)
+    # ② 行内链接：[文字](url) → 保留文字
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
+    # ③ 代码围栏标记：```sql / ``` → 删标记，保留代码
+    text = re.sub(r"^```[a-zA-Z]*\s*$", "", text, flags=re.MULTILINE)
+    # ④ HTML 标签
+    text = re.sub(r"<[^>]+>", "", text)
+    # ⑤ 分隔线 --- / *** / ___
+    text = re.sub(r"^\s*[-*_]{3,}\s*$", "", text, flags=re.MULTILINE)
+    # ⑥ 压缩多余空行
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
