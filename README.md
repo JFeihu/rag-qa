@@ -102,7 +102,7 @@ uv run ruff check app scripts
 6. **启动预热**：embedding 模型在 lifespan 里加载（7s），不让第一个用户承担冷启动
 7. **流式健壮性**：`X-Accel-Buffering: no` 关代理缓冲；`request.is_disconnected()` 断开即停，不白花钱
 
-## 已知限制（面试主动说）
+## 已知限制
 
 | 限制 | 说明 |
 | --- | --- |
